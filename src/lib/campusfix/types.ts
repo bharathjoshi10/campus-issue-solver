@@ -25,11 +25,11 @@ export type Issue = {
   priority: Priority;
   status: Status;
   reporter: string;
-  photo?: string | null;
+  photo?: string | null | undefined;
   recommendedAction: string;
   createdAt: string;
   updatedAt: string;
-  timeline: { status: Status; at: string; note?: string }[];
+  timeline: { status: Status; at: string; note?: string | undefined }[];
 };
 
 export const LOCATIONS = [
