@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, ClipboardList, Loader2, Plus } from "lucid
 import { EmptyState, IssueCard, StatCard } from "@/components/campusfix/IssueBits";
 import { PageShell } from "@/components/campusfix/SiteNav";
 import { Button } from "@/components/ui/button";
-import { CURRENT_STUDENT, useIssues } from "@/lib/campusfix/store";
+import { useStudentName, useIssues } from "@/lib/campusfix/store";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -22,7 +22,8 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const issues = useIssues();
-  const mine = issues.filter((i) => i.reporter === CURRENT_STUDENT);
+  const studentName = useStudentName();
+  const mine = studentName ? issues.filter((i) => i.reporter === studentName) : [];
   const open = issues.filter((i) => i.status !== "Resolved");
   const highPriority = open.filter((i) => i.priority === "High" || i.priority === "Critical");
   const resolved = issues.filter((i) => i.status === "Resolved");
@@ -33,7 +34,9 @@ function Dashboard() {
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Student dashboard</p>
-            <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">Hi, {CURRENT_STUDENT}</h1>
+            <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
+              {studentName ? `Hi, ${studentName}` : "Student dashboard"}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">Here's what's happening around campus today.</p>
           </div>
           <Button asChild>

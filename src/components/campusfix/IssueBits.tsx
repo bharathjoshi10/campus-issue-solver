@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarClock, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Issue, Priority, Status } from "@/lib/campusfix/types";
+import { formatIssueLocation, type Issue, Priority, Status } from "@/lib/campusfix/types";
 
 const priorityStyles: Record<Priority, string> = {
   Low: "bg-muted text-muted-foreground border-border",
@@ -71,7 +71,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1">
           <MapPin className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{issue.location}</span>
+          <span className="truncate">{formatIssueLocation(issue.location, issue.specificLocation)}</span>
         </span>
         <span className="flex items-center gap-1">
           <CalendarClock className="h-3.5 w-3.5 shrink-0" />

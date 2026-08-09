@@ -12,7 +12,7 @@ import {
 import { PageShell } from "@/components/campusfix/SiteNav";
 import { Button } from "@/components/ui/button";
 import { updateStatus, useIssues } from "@/lib/campusfix/store";
-import { STATUSES, type Status } from "@/lib/campusfix/types";
+import { STATUSES, formatIssueLocation, type Status } from "@/lib/campusfix/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/issues/$issueId")({
@@ -97,7 +97,9 @@ function IssueDetails() {
                   <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Location</dt>
                   <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium">
                     <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                    <span className="truncate">{issue.location}</span>
+                    <span className="truncate">
+                      {formatIssueLocation(issue.location, issue.specificLocation)}
+                    </span>
                   </dd>
                 </div>
                 <div className="min-w-0">

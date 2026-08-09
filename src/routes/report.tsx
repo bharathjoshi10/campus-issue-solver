@@ -20,9 +20,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { analyzeIssue } from "@/lib/campusfix/mockAi";
-import { addIssue, CURRENT_STUDENT } from "@/lib/campusfix/store";
-import { CATEGORIES, LOCATIONS, PRIORITIES, type Category, type Priority } from "@/lib/campusfix/types";
-import { cn } from "@/lib/utils";
+import { addIssue, setStudentName } from "@/lib/campusfix/store";
+import {
+  CAMPUS_LOCATIONS,
+  CATEGORIES,
+  formatIssueLocation,
+  PRIORITIES,
+  type CampusLocation,
+  type Category,
+  type Priority,
+} from "@/lib/campusfix/types";
+import { cn, formatPersonName } from "@/lib/utils";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -43,7 +51,7 @@ export const Route = createFileRoute("/report")({
 type Analysis = ReturnType<typeof analyzeIssue>;
 
 const EXAMPLES = [
-  "The tube light in Block B classroom 204 has been flickering all week and half the room is dark during evening lectures.",
+  "The tube light in Block B Room 204 has been flickering all week and half the room is dark during evening lectures.",
   "Water is leaking from the pipe under the library washbasin and the floor is slippery.",
   "Garbage bins behind the canteen are overflowing and there is a bad smell.",
 ];
@@ -78,9 +86,10 @@ function ReportPage() {
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [studentName, setStudentNameField] = useState("");
   const [description, setDescription] = useState("");
-  const [location, setLocation] = useState<string>("");
-  const [customLocation, setCustomLocation] = useState("");
+  const [location, setLocation] = useState<CampusLocation | "">("");
+  const [specificLocation, setSpecificLocation] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -90,23 +99,27 @@ function ReportPage() {
   const [priority, setPriority] = useState<Priority>("Medium");
   const [title, setTitle] = useState("");
 
-  const finalLocation = (customLocation.trim() || location).trim();
+  const displayLocation = location ? formatIssueLocation(location, specificLocation) : "";
 
   async function handleAnalyze() {
     setError(null);
+    if (!studentName.trim()) {
+      setError("Please enter your name so maintenance can follow up if needed.");
+      return;
+    }
     if (description.trim().length < 15) {
       setError("Please describe the problem in at least 15 characters so it can be classified correctly.");
       return;
     }
-    if (!finalLocation) {
-      setError("Please select or type where the problem is.");
+    if (!location) {
+      setError("Please select a Location.");
       return;
     }
     setAnalyzing(true);
     setAnalysis(null);
     try {
       await new Promise((r) => setTimeout(r, 900));
-      const result = analyzeIssue(description, finalLocation);
+      const result = analyzeIssue(description, displayLocation);
       setAnalysis(result);
       setCategory(result.category);
       setPriority(result.priority);
@@ -139,21 +152,30 @@ function ReportPage() {
 
   async function handleSubmit() {
     setError(null);
-    if (description.trim().length < 15 || !finalLocation) {
-      setError("Add a description and a location before submitting.");
+    if (!studentName.trim()) {
+      setError("Please enter your name before submitting.");
+      return;
+    }
+    if (description.trim().length < 15 || !location) {
+      setError("Add your name, a description and a Location before submitting.");
       return;
     }
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const fallback = analysis ?? analyzeIssue(description, finalLocation);
+      const fallback = analysis ?? analyzeIssue(description, displayLocation);
+      const formattedName = formatPersonName(studentName);
+      setStudentNameField(formattedName);
+      setStudentName(formattedName);
+      const trimmedSpecific = specificLocation.trim();
       const created = addIssue({
         title: (title.trim() || fallback.title).slice(0, 90),
         description: description.trim(),
-        location: finalLocation,
+        location,
+        specificLocation: trimmedSpecific || null,
         category,
         priority,
-        reporter: CURRENT_STUDENT,
+        reporter: formattedName,
         photo,
         recommendedAction: fallback.recommendedAction,
       });
@@ -178,12 +200,26 @@ function ReportPage() {
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
             <div className="space-y-2">
+              <Label htmlFor="studentName">Student Name</Label>
+              <Input
+                id="studentName"
+                value={studentName}
+                placeholder="Your full name"
+                onChange={(e) => setStudentNameField(e.target.value)}
+                onBlur={() => {
+                  if (studentName.trim()) setStudentNameField(formatPersonName(studentName));
+                }}
+                required
+              />
+            </div>
+
+            <div className="mt-5 space-y-2">
               <Label htmlFor="description">What's the problem?</Label>
               <Textarea
                 id="description"
                 rows={6}
                 value={description}
-                placeholder="e.g. The ceiling fan in Block A room 12 makes a loud noise and wobbles badly during class."
+                placeholder="e.g. The ceiling fan in Block A Room 12 makes a loud noise and wobbles badly during class."
                 onChange={(e) => setDescription(e.target.value)}
               />
               <div className="flex flex-wrap items-center gap-2">
@@ -202,34 +238,41 @@ function ReportPage() {
             </div>
 
             <div className="mt-5 space-y-2">
-              <Label htmlFor="location">Where is it?</Label>
+              <Label htmlFor="location">Location</Label>
               <Select
                 value={location}
                 onValueChange={(v) => {
-                  setLocation(v);
-                  setCustomLocation("");
+                  setLocation(v as CampusLocation);
+                  setSpecificLocation("");
                 }}
               >
                 <SelectTrigger id="location" className="w-full">
-                  <SelectValue placeholder="Select location" />
+                  <SelectValue placeholder="Select building or area" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((l) => (
+                  {CAMPUS_LOCATIONS.map((l) => (
                     <SelectItem key={l} value={l}>
                       {l}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <div className="relative mt-2">
-                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="pl-9"
-                  placeholder="Or type an exact location (e.g. Block C, stairwell landing)"
-                  value={customLocation}
-                  onChange={(e) => setCustomLocation(e.target.value)}
-                />
-              </div>
+
+              {location ? (
+                <div className="space-y-2 rounded-xl border border-border bg-background/60 p-3">
+                  <Label htmlFor="specificLocation">Specific Location (optional)</Label>
+                  <div className="relative">
+                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="specificLocation"
+                      className="pl-9"
+                      placeholder="e.g. Room 204, 2nd Floor, stairwell"
+                      value={specificLocation}
+                      onChange={(e) => setSpecificLocation(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-5 space-y-2">
@@ -269,36 +312,49 @@ function ReportPage() {
               </p>
             )}
 
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <Button variant="secondary" onClick={() => void handleAnalyze()} disabled={analyzing}>
-                {analyzing ? (
-                  <>
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" /> Analyzing…
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="mr-1 h-4 w-4" /> {analysis ? "Re-analyze" : "Analyze with AI"}
-                  </>
-                )}
-              </Button>
-              <Button onClick={() => void handleSubmit()} disabled={submitting || analyzing}>
-                {submitting ? (
-                  <>
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" /> Submitting…
-                  </>
-                ) : (
-                  <>
-                    Submit report <ArrowRight className="ml-1 h-4 w-4" />
-                  </>
-                )}
-              </Button>
+            <div className="mt-5 space-y-3">
+              <div className="rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+                <p className="text-xs font-medium text-foreground">Optional: Analyze with AI</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  After describing the problem and location, click Analyze with AI to get suggested title, category,
+                  priority and recommended action. Review and edit the suggestions on the right, then submit — or skip
+                  analysis and submit directly.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button variant="secondary" onClick={() => void handleAnalyze()} disabled={analyzing}>
+                  {analyzing ? (
+                    <>
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" /> Analyzing…
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="mr-1 h-4 w-4" /> {analysis ? "Re-analyze" : "Analyze with AI"}
+                    </>
+                  )}
+                </Button>
+                <Button onClick={() => void handleSubmit()} disabled={submitting || analyzing}>
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" /> Submitting…
+                    </>
+                  ) : (
+                    <>
+                      Submit report <ArrowRight className="ml-1 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
 
           <aside className="rounded-2xl border border-border bg-card p-5 shadow-card lg:sticky lg:top-24">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" /> AI analysis
+              <Sparkles className="h-4 w-4 text-primary" /> AI suggestions
             </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Optional step — results appear here after you analyze. Edit anything before submitting.
+            </p>
 
             {analyzing ? (
               <div className="mt-4 space-y-3">
@@ -365,10 +421,14 @@ function ReportPage() {
                 </div>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Write a description and run the analysis. CampusFix will suggest a short title, category, priority and a
-                recommended action — all editable before you submit.
-              </p>
+              <ol className="mt-4 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-muted-foreground">
+                <li>Fill in the problem description and Location</li>
+                <li>
+                  Click <span className="font-medium text-foreground">Analyze with AI</span> to generate suggestions
+                </li>
+                <li>Review and edit title, category, priority and recommended action here</li>
+                <li>Submit your report when ready</li>
+              </ol>
             )}
           </aside>
         </div>

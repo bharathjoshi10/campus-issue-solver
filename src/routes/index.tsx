@@ -111,7 +111,7 @@ function Landing() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li className="flex gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Pick a campus location or type your own
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Pick a Location and optionally add a Specific Location
               </li>
               <li className="flex gap-2">
                 <Camera className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Attach an optional photo as evidence

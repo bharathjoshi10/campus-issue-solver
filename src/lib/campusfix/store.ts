@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Issue, Status } from "./types";
 
 const KEY = "campusfix.issues.v1";
+const STUDENT_KEY = "campusfix.studentName.v1";
 
 const days = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
 
@@ -11,11 +12,12 @@ export const SEED_ISSUES: Issue[] = [
     title: "Exposed wire near lab socket – Block B",
     description:
       "There is an exposed wire hanging out of the socket beside the second workbench in the physics lab. Students get a small shock when plugging in equipment.",
-    location: "Block B – Classroom 204",
+    location: "Block B",
+    specificLocation: "Room 307, 3rd Floor",
     category: "Electrical",
     priority: "Critical",
     status: "In Progress",
-    reporter: "Aditi Sharma",
+    reporter: "Demo Student",
     photo: null,
     recommendedAction: "Assign to campus electrician for inspection and replacement of the faulty fitting.",
     createdAt: days(1),
@@ -31,11 +33,12 @@ export const SEED_ISSUES: Issue[] = [
     title: "Water leak washroom pipe – Library",
     description:
       "The pipe under the washbasin in the library washroom keeps leaking. Water spreads across the floor and it is slippery.",
-    location: "Library – Reading Hall",
+    location: "Library",
+    specificLocation: "Washroom, Ground Floor",
     category: "Plumbing",
     priority: "High",
     status: "Assigned",
-    reporter: "Rahul Menon",
+    reporter: "Demo Student 2",
     photo: null,
     recommendedAction: "Notify plumbing team; shut off supply to the affected line before repair.",
     createdAt: days(2),
@@ -50,10 +53,11 @@ export const SEED_ISSUES: Issue[] = [
     title: "Overflowing garbage bins – Canteen",
     description: "Garbage bins behind the canteen have not been cleared for two days and there is a strong smell.",
     location: "Canteen / Mess",
+    specificLocation: "Back Area",
     category: "Sanitation",
     priority: "Medium",
     status: "Reported",
-    reporter: "Sneha Patil",
+    reporter: "Demo Student 3",
     photo: null,
     recommendedAction: "Schedule housekeeping clean-up and increase collection frequency for this spot.",
     createdAt: days(3),
@@ -64,11 +68,12 @@ export const SEED_ISSUES: Issue[] = [
     id: "CF-1039",
     title: "Broken ceiling fan classroom – Block A",
     description: "The ceiling fan in the front row of the classroom makes a loud noise and wobbles badly.",
-    location: "Block A – 2nd Floor",
+    location: "Block A",
+    specificLocation: "2nd Floor",
     category: "Electrical",
     priority: "High",
     status: "Resolved",
-    reporter: "Imran Qureshi",
+    reporter: "Demo Student 4",
     photo: null,
     recommendedAction: "Assign to campus electrician for inspection and replacement of the faulty fitting.",
     createdAt: days(6),
@@ -84,11 +89,12 @@ export const SEED_ISSUES: Issue[] = [
     id: "CF-1038",
     title: "Damaged desks back row – Block A",
     description: "Three desks in the back row have broken writing tops with sharp splinters.",
-    location: "Block A – Ground Floor",
+    location: "Block A",
+    specificLocation: "Ground Floor",
     category: "Furniture",
     priority: "Medium",
     status: "In Progress",
-    reporter: "Aditi Sharma",
+    reporter: "Demo Student",
     photo: null,
     recommendedAction: "Raise a carpentry work order to repair or swap the damaged furniture.",
     createdAt: days(5),
@@ -105,10 +111,11 @@ export const SEED_ISSUES: Issue[] = [
     description:
       "The pathway from the parking area to the hostel gate is completely dark at night which feels unsafe for students walking alone.",
     location: "Parking Area",
+    specificLocation: "Pathway to hostel gate",
     category: "Safety",
     priority: "High",
     status: "Assigned",
-    reporter: "Neha Gupta",
+    reporter: "Demo Student 5",
     photo: null,
     recommendedAction: "Escalate to campus safety officer for immediate risk mitigation.",
     createdAt: days(4),
@@ -123,10 +130,11 @@ export const SEED_ISSUES: Issue[] = [
     title: "Wifi network drops lab – Admin Building",
     description: "The wifi access point on the first floor keeps dropping connection during lab sessions.",
     location: "Admin Building",
+    specificLocation: "1st Floor",
     category: "IT & Network",
     priority: "Low",
     status: "Reported",
-    reporter: "Rahul Menon",
+    reporter: "Demo Student 2",
     photo: null,
     recommendedAction: "Forward to IT helpdesk to diagnose the device or access point.",
     createdAt: days(7),
@@ -204,4 +212,24 @@ export function resetDemoData() {
   write(SEED_ISSUES);
 }
 
-export const CURRENT_STUDENT = "Aditi Sharma";
+function readStudentName(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(STUDENT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function useStudentName(): string | null {
+  return useSyncExternalStore(subscribe, readStudentName, () => null);
+}
+
+export function setStudentName(name: string) {
+  try {
+    window.localStorage.setItem(STUDENT_KEY, name.trim());
+  } catch {
+    /* storage unavailable */
+  }
+  listeners.forEach((l) => l());
+}

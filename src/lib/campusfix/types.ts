@@ -21,6 +21,7 @@ export type Issue = {
   title: string;
   description: string;
   location: string;
+  specificLocation?: string | null | undefined;
   category: Category;
   priority: Priority;
   status: Status;
@@ -32,15 +33,23 @@ export type Issue = {
   timeline: { status: Status; at: string; note?: string | undefined }[];
 };
 
-export const LOCATIONS = [
-  "Block A – Ground Floor",
-  "Block A – 2nd Floor",
-  "Block B – Classroom 204",
-  "Library – Reading Hall",
-  "Boys Hostel – Wing C",
-  "Girls Hostel – Wing A",
+export const CAMPUS_LOCATIONS = [
+  "Block A",
+  "Block B",
+  "Block C",
+  "Block D",
+  "Library",
+  "Boys Hostel",
+  "Girls Hostel",
   "Canteen / Mess",
   "Main Sports Ground",
   "Parking Area",
   "Admin Building",
 ] as const;
+export type CampusLocation = (typeof CAMPUS_LOCATIONS)[number];
+
+export function formatIssueLocation(location: string, specificLocation?: string | null): string {
+  const specific = specificLocation?.trim();
+  if (specific) return `${location} — ${specific}`;
+  return location;
+}

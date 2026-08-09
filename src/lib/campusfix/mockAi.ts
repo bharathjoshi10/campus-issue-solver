@@ -85,7 +85,7 @@ export function analyzeIssue(description: string, location: string): Analysis {
     .slice(0, 6);
 
   const subject = keywords.slice(0, 4).join(" ") || "campus issue";
-  const shortLoc = location.split("–")[0]?.trim() || location;
+  const shortLoc = location.split(/\s*[–—]\s*/)[0]?.trim() || location;
   const title = titleCase(`${subject}${shortLoc ? ` – ${shortLoc}` : ""}`).slice(0, 70);
 
   const confidence = Math.min(0.96, 0.55 + best.score * 0.12 + Math.min(description.length, 200) / 1000);

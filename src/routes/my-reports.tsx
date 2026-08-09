@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { EmptyState, IssueCard } from "@/components/campusfix/IssueBits";
 import { PageShell } from "@/components/campusfix/SiteNav";
 import { Button } from "@/components/ui/button";
-import { CURRENT_STUDENT, useIssues } from "@/lib/campusfix/store";
+import { useIssues, useStudentName } from "@/lib/campusfix/store";
 import { STATUSES } from "@/lib/campusfix/types";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +22,13 @@ export const Route = createFileRoute("/my-reports")({
 
 function MyReports() {
   const issues = useIssues();
+  const studentName = useStudentName();
   const [filter, setFilter] = useState<"All" | (typeof STATUSES)[number]>("All");
 
-  const mine = useMemo(() => issues.filter((i) => i.reporter === CURRENT_STUDENT), [issues]);
+  const mine = useMemo(
+    () => (studentName ? issues.filter((i) => i.reporter === studentName) : []),
+    [issues, studentName],
+  );
   const shown = filter === "All" ? mine : mine.filter((i) => i.status === filter);
 
   return (
@@ -34,7 +38,9 @@ function MyReports() {
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">My reports</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {mine.length} report{mine.length === 1 ? "" : "s"} filed as {CURRENT_STUDENT}
+              {studentName
+                ? `${mine.length} report${mine.length === 1 ? "" : "s"} filed as ${studentName}`
+                : "Enter your name when filing a report to see your submissions here."}
             </p>
           </div>
           <Button asChild>
@@ -66,14 +72,16 @@ function MyReports() {
         <div className="mt-5">
           {shown.length === 0 ? (
             <EmptyState
-              title={mine.length === 0 ? "No reports yet" : `No ${filter.toLowerCase()} reports`}
+              title={!studentName ? "No student name saved yet" : mine.length === 0 ? "No reports yet" : `No ${filter.toLowerCase()} reports`}
               description={
-                mine.length === 0
-                  ? "Your submitted issues will appear here with their live status and full repair timeline."
-                  : "Try a different status filter to see your other reports."
+                !studentName
+                  ? "File a report with your name and it will appear here automatically."
+                  : mine.length === 0
+                    ? "Your submitted issues will appear here with their live status and full repair timeline."
+                    : "Try a different status filter to see your other reports."
               }
               action={
-                mine.length === 0 ? (
+                !studentName || mine.length === 0 ? (
                   <Button asChild>
                     <Link to="/report">
                       <ClipboardList className="mr-1 h-4 w-4" /> Report an issue
