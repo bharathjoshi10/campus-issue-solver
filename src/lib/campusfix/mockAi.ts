@@ -58,6 +58,53 @@ function titleCase(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Turns a free-text issue description into a short, natural title.
+// Tries a few common complaint phrasings first; falls back to a trimmed
+// version of the first sentence if none match.
+function generateTitle(description: string): string {
+  // Trim filler openers/adverbs that add noise but no meaning to a title.
+  let clean = description.trim().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  clean = clean
+    .replace(/^there (is|are|has been)\s+/i, "")
+    .replace(/\b(continuously|constantly|currently|completely|totally|really|very|quite|kindly|please)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const lower = clean.toLowerCase();
+
+  const patterns: { re: RegExp; build: (m: RegExpMatchArray) => string }[] = [
+    // "water leaking from the ceiling near the lab" -> "Water leak near the lab"
+    {
+      re: /^([\w]+(?:\s[\w]+){0,3}?)\s+(?:is|are|has been|keeps)?\s*leak(?:ing|ed|s)?\b(?:\s+(?:from|in|at)\s+[\w\s]+?)?(?:\s+(near\s+[\w\s]+))?$/,
+      build: (m) => `${titleCase(m[1].trim())} leak${m[2] ? " " + m[2].trim() : ""}`,
+    },
+    // "the washroom tap is leaking water" -> "Leaking washroom tap"
+    { re: /^(?:the\s+)?([\w\s]{2,25}?)\s+(?:is|are|has been|keeps)?\s*leak(?:ing|ed|s)?\b/, build: (m) => `Leaking ${m[1].trim()}` },
+    // "X ... not working / stopped working / doesn't work"
+    { re: /\b(?:the\s+)?([\w\s]{2,30}?)\s+(?:is|are|has|have)?\s*(?:stopped working|not working|isn't working|doesn't work|don't work)\b/, build: (m) => `${titleCase(m[1].trim())} not working` },
+    // "X ... broken / damaged"
+    { re: /\b(?:the\s+)?([\w\s]{2,30}?)\s+(?:is|are|has been|got)?\s*(?:broken|damaged|cracked)\b/, build: (m) => `Broken ${m[1].trim()}` },
+    // "X keep(s) flickering/happening ..."
+    { re: /\b(?:the\s+)?([\w\s]{2,30}?)\s+keeps?\s+(\w+ing)\b/, build: (m) => `${titleCase(m[2])} ${m[1].trim()}` },
+    // "X is unsafe / dangerous / dirty / unclean"
+    { re: /\b(?:the\s+)?([\w\s]{2,30}?)\s+(?:is|are)\s+(unsafe|dangerous|dirty|unclean|slippery)\b/, build: (m) => `${titleCase(m[2])} ${m[1].trim()}` },
+    // "no water/power/light/internet ..."
+    { re: /\bno\s+(water|power|electricity|light|internet|wifi|wi-fi)\b/, build: (m) => `No ${m[1]} in the reported area` },
+  ];
+
+  for (const { re, build } of patterns) {
+    const m = lower.match(re);
+    if (m) {
+      const t = build(m).replace(/\s+/g, " ").trim();
+      if (t.split(" ").length >= 2) return titleCase(t).slice(0, 70);
+    }
+  }
+
+  // Fallback: use the first sentence/clause, trimmed to ~8 words.
+  const firstClause = clean.split(/[,.;]/)[0] || clean;
+  const words = firstClause.split(" ").filter(Boolean).slice(0, 8).join(" ");
+  return titleCase(words || "Campus issue reported").slice(0, 70);
+}
+
 export function analyzeIssue(description: string, location: string): Analysis {
   const text = description.toLowerCase();
 
@@ -78,15 +125,7 @@ export function analyzeIssue(description: string, location: string): Analysis {
   if (best.category === "Safety" && priority === "Medium") priority = "High";
   if (best.category === "Sanitation" && priority === "Medium" && text.length < 60) priority = "Low";
 
-  const keywords = text
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP.has(w))
-    .slice(0, 6);
-
-  const subject = keywords.slice(0, 4).join(" ") || "campus issue";
-  const shortLoc = location.split(/\s*[–—]\s*/)[0]?.trim() || location;
-  const title = titleCase(`${subject}${shortLoc ? ` – ${shortLoc}` : ""}`).slice(0, 70);
+  const title = generateTitle(description);
 
   const confidence = Math.min(0.96, 0.55 + best.score * 0.12 + Math.min(description.length, 200) / 1000);
 
