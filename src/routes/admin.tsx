@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, ClipboardList, RotateCcw, Timer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Timer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, IssueCard, StatCard } from "@/components/campusfix/IssueBits";
