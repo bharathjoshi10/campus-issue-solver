@@ -201,25 +201,25 @@ function ReportPage() {
             </div>
 
             <div className="mt-5 space-y-2">
-              <Label>Where is it?</Label>
-              <div className="flex flex-wrap gap-2">
-                {LOCATIONS.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => {
-                      setLocation(l);
-                      setCustomLocation("");
-                    }}
-                    className={cn(
-                      "rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent",
-                      location === l && !customLocation && "border-primary/30 bg-primary text-primary-foreground",
-                    )}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <Label htmlFor="location">Where is it?</Label>
+              <Select
+                value={location}
+                onValueChange={(v) => {
+                  setLocation(v);
+                  setCustomLocation("");
+                }}
+              >
+                <SelectTrigger id="location" className="w-full">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((l) => (
+                    <SelectItem key={l} value={l}>
+                      {l}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <div className="relative mt-2">
                 <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
