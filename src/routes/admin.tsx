@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, ClipboardList, RotateCcw, Timer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Timer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, IssueCard, StatCard } from "@/components/campusfix/IssueBits";
@@ -84,22 +84,12 @@ function AdminDashboard() {
   return (
     <PageShell>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Administration</p>
-            <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">Maintenance queue</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Triage, assign and resolve reported campus issues.</p>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => {
-              resetDemoData();
-              toast.success("Demo data reset");
-            }}
-          >
-            <RotateCcw className="mr-1 h-4 w-4" /> Reset demo
-          </Button>
+        <header className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Administration</p>
+          <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">Maintenance queue</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Triage, assign and resolve reported campus issues.</p>
         </header>
+
 
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
@@ -173,7 +163,27 @@ function AdminDashboard() {
             </div>
           )}
         </div>
+
+        {import.meta.env.DEV && (
+          <div className="mt-10 rounded-xl border border-dashed border-border p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Developer tools (dev build only)
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
+              onClick={() => {
+                resetDemoData();
+                toast.success("Demo data reset");
+              }}
+            >
+              Reset demo data
+            </Button>
+          </div>
+        )}
       </div>
+
     </PageShell>
   );
 }
