@@ -163,7 +163,27 @@ function AdminDashboard() {
             </div>
           )}
         </div>
+
+        {import.meta.env.DEV && (
+          <div className="mt-10 rounded-xl border border-dashed border-border p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Developer tools (dev build only)
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
+              onClick={() => {
+                resetDemoData();
+                toast.success("Demo data reset");
+              }}
+            >
+              Reset demo data
+            </Button>
+          </div>
+        )}
       </div>
+
     </PageShell>
   );
 }
