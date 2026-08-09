@@ -17,7 +17,7 @@ export const Route = createFileRoute("/my-reports")({
       { property: "og:description", content: "Your submitted campus issues and their live status." },
     ],
   }),
-  component: MyReports;
+  component: MyReports,
 });
 
 function MyReports() {
